@@ -36,6 +36,10 @@ pre,textarea,#term,#ln,code,textarea.f{font-family:'JetBrains Mono',Consolas,Men
 .ic{width:1.15em;height:1.15em;vertical-align:-.2em;margin-inline-end:5px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ic path{fill:none}
 #tbar{display:flex;gap:6px;align-items:center;padding:3px 8px;background:var(--p);border-top:1px solid var(--l)}#tbar span{font:600 12px 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--m);margin-right:auto}#tbar button{padding:2px 8px}
 #full{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#full iframe{flex:1;border:0;background:#fff}
+#proj{display:flex;gap:8px;height:100%}#ptree{width:200px;overflow:auto;border-right:1px solid var(--l);flex:none}#pedit{flex:1;min-width:0;position:relative;overflow:auto}#pedit .ed{margin:0}
+.row{display:flex;gap:3px;align-items:center;cursor:pointer}.row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row button{border:0;background:none;padding:0 5px;color:var(--m)}.row.on{background:var(--l);color:var(--a)}
+@media(max-width:700px){#proj{flex-direction:column}#ptree{width:100%;max-height:35%;border-right:0;border-bottom:1px solid var(--l)}#pedit{min-height:220px}}
+@media(max-width:700px){body.proj header,body.proj #tabs{flex-wrap:nowrap;overflow-x:auto}body.proj header>*,body.proj #tabs>*{flex:none}body.proj #bot{height:80px}body.proj #in{display:none}body.proj #ptree{max-height:30%}}
 </style></head><body>
 <header><button id="mn">☰</button><b style="color:var(--a)">⌘ AlgoStudio</b><input id="q" placeholder="جستجو (Ctrl+P)"><button id="run">▶ اجرا (Ctrl+Enter)</button><button id="rs">بازنشانی کد</button><button id="pr">🎤 ارائه</button><button id="ib">📦 نصب‌ها</button><button id="sb">&lt;/&gt; کد کامل</button><button id="th">◐ تم</button></header>
 <main><aside id="ex"></aside><section><div class="tabs" id="tabs"></div><div id="view"></div>
@@ -462,7 +466,7 @@ function agentTab(){const c=cfg(),v=$('view');
     try{await agent($('goal').value.trim(),$('exp').value,log)}catch(e){log.append('✖ '+e.message)}agentBusy=false;b.disabled=false}}
 
 /* ---------- الگوریتم جدید ---------- */
-function newAlgo(){document.body.classList.remove('menu');tab='new';$('tabs').innerHTML='<b>➕ الگوریتم جدید</b>';
+function newAlgo(){document.body.classList.remove('menu','proj');tab='new';$('tabs').innerHTML='<b>➕ الگوریتم جدید</b>';
   $('view').innerHTML='<input id="nn" placeholder="نام الگوریتم"> <select id="nl">'+Object.entries(LANG).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')+'</select><textarea class="f big" id="nc" spellcheck="false" placeholder="paste your code here"></textarea><p>کد ندارید؟ توضیح الگوریتم را بنویسید تا ساخته شود:</p><textarea class="f" id="nd" dir="rtl" placeholder="مثلاً مرتب‌سازی حبابی"></textarea><button id="ng">✨ ساخت کد</button> <button id="ns">ذخیره</button> <span id="nm"></span>';
   $('nl').value='cpp';
   $('ng').onclick=async()=>{const d=$('nd').value.trim();if(!d)return;const l=$('nl').value;$('nm').textContent='⏳';
@@ -513,5 +517,123 @@ function fullPreview(){const d=document.createElement('div');d.id='full';d.inner
 const run2=run;run=async function(){if(toHtml()){show('vis');term('کد HTML تشخیص داده شد؛ پیش‌نمایش باز شد.');return}return run2()};
 const show2=show;show=function(t){const changed=t=='vis'&&toHtml();show2(t);if(changed)term('کد HTML تشخیص داده شد.');
   if(t=='vis'&&all[cur].lang=='html'){const b=document.createElement('button');b.textContent='⛶ تمام‌صفحه';b.onclick=fullPreview;$('view').prepend(b)}};
+
+/* ---------- پروژه: پوشه و فایل، پیش‌نمایش چندفایلی، ZIP ---------- */
+const TEXT=/(^|\.)(html?|css|js|mjs|json|md|txt|ya?ml|xml|svg|csv|py|c|h|cpp|java|pas|ts|jsx|tsx|sh|env|gitignore|gitkeep|toml|ini)$/i;
+const MIME={html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',ico:'image/x-icon',woff2:'font/woff2',woff:'font/woff',mp3:'audio/mpeg',mp4:'video/mp4',pdf:'application/pdf'};
+const ext=p=>p.split('.').pop().toLowerCase();
+const DEMO={'index.html':'<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width,initial-scale=1">\n  <link rel="stylesheet" href="css/style.css">\n</head>\n<body>\n  <h1 id="title">سایت من</h1>\n  <ul id="list"></ul>\n  <script src="js/script.js"><\/script>\n</body>\n</html>\n',
+'css/style.css':'body { font-family: Tahoma, sans-serif; padding: 16px; background: #0b1020; color: #eee }\nh1 { color: #3b9eff }\n','js/script.js':'fetch("data/data.json")\n  .then(r => r.json())\n  .then(d => {\n    title.textContent = d.title;\n    list.innerHTML = d.items.map(x => "<li>" + x + "</li>").join("");\n    console.log("loaded", d.items.length);\n  });\n',
+'data/data.json':'{\n  "title": "سایت من",\n  "items": ["HTML", "CSS", "JavaScript"]\n}\n','README.md':'# پروژه‌ی من\n\n- **index.html** صفحه‌ی اصلی\n- `css/style.css` ظاهر\n','notes.txt':'یادداشت\n','config.yml':'name: my-site\nversion: 1\n'};
+let files=null,pf='index.html',db=null;
+const idb=()=>db?Promise.resolve(db):new Promise((ok,no)=>{const r=indexedDB.open('algostudio',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(db=r.result);r.onerror=()=>no(r.error)});
+async function loadFiles(){if(files)return;try{const d=await idb();files=await new Promise((ok,no)=>{const r=d.transaction('p').objectStore('p').get('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}catch(e){}files=files||{...DEMO}}
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(flush,300)};
+async function flush(){clearTimeout(saveT);try{(await idb()).transaction('p','readwrite').objectStore('p').put(files,'files')}catch(e){term('✖ ذخیره نشد: '+e.message)}}
+addEventListener('pagehide',()=>{if(files)flush()});
+
+/* ساخت صفحه از چند فایل */
+const resolve=(ref,from)=>{if(!ref||/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref))return null;try{return decodeURIComponent(new URL(ref,'http://p/'+from).pathname.slice(1))}catch(e){return null}};
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const dataUrl=(fs,p)=>'data:'+(MIME[ext(p)]||'application/octet-stream')+';base64,'+b64(typeof fs[p]=='string'?new TextEncoder().encode(fs[p]):fs[p]);
+function cssText(fs,p,seen=new Set()){seen.add(p);return String(fs[p]).replace(/@import\s+(?:url\()?\s*["']([^"']+)["']\s*\)?\s*;/g,(m,r)=>{const q=resolve(r,p);return q&&q in fs?(seen.has(q)?'':cssText(fs,q,seen)):m}).replace(/url\(\s*["']?([^"')]+)["']?\s*\)/g,(m,r)=>{const q=resolve(r,p);return q&&q in fs?`url("${dataUrl(fs,q)}")`:m})}
+const modText=(fs,p)=>String(fs[p]).replace(/(\bfrom\s*|\bimport\s*\(?\s*)(["'])(\.{0,2}\/[^"']+)\2/g,(m,a,q,r)=>{const t=resolve(r,p);return t&&t in fs?a+q+'p:'+t+q:m});
+const safe=s=>s.replace(/<\/(script|style)/gi,'<\\/$1');
+function shim(data){return `(()=>{const F=${JSON.stringify(data).replace(/</g,'\\u003c')};
+const send=(k,v)=>parent.postMessage({algo:k,v},'*');
+for(const n of ['localStorage','sessionStorage']){const m=new Map();Object.defineProperty(window,n,{configurable:true,value:{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}
+for(const n of ['log','info','warn','error']){const o=console[n];console[n]=(...a)=>{send('log',a.map(x=>{try{return typeof x=='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(' '));o(...a)}}
+addEventListener('error',e=>send('log','✖ '+e.message));addEventListener('unhandledrejection',e=>send('log','✖ '+e.reason));
+const real=window.fetch;window.fetch=(u,o)=>{const k=String(u&&u.url||u).replace(/^(\\.\\/|\\/)+/,'').split(/[?#]/)[0];return k in F?Promise.resolve(new Response(F[k][0],{headers:{'content-type':F[k][1]}})):real(u,o)};
+addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');if(/^([a-z]+:|\\/\\/|#)/i.test(h))return;e.preventDefault();send('nav',h)})})()`}
+function buildPage(fs,page){const d=new DOMParser().parseFromString(String(fs[page]),'text/html'),find=r=>{const q=resolve(r,page);return q&&q in fs?q:null};
+  d.querySelectorAll('link[rel~=stylesheet][href]').forEach(l=>{const q=find(l.getAttribute('href'));if(q){const s=d.createElement('style');s.textContent=safe(cssText(fs,q));if(l.media)s.media=l.media;l.replaceWith(s)}});
+  d.querySelectorAll('style:not([data-x])').forEach(s=>{if(s.textContent.includes('url('))s.textContent=cssText({...fs,[page+'.css']:s.textContent},page+'.css')});
+  const map={};for(const p in fs)if(/^m?js$/.test(ext(p)))map['p:'+p]='data:text/javascript;charset=utf-8,'+encodeURIComponent(modText(fs,p));
+  d.querySelectorAll('script[src]').forEach(s=>{const q=find(s.getAttribute('src'));if(!q)return;s.removeAttribute('src');const later=s.hasAttribute('defer');s.textContent=safe(s.type=='module'?modText(fs,q):String(fs[q]));if(later&&s.type!='module'){s.removeAttribute('defer');d.body.append(s)}});
+  d.querySelectorAll('img[src],source[src],video[src],audio[src],link[rel~=icon][href]').forEach(e=>{const at=e.hasAttribute('src')?'src':'href',q=find(e.getAttribute(at));if(q)e.setAttribute(at,dataUrl(fs,q))});
+  const data={};for(const p in fs)if(typeof fs[p]=='string')data[p]=[fs[p],MIME[ext(p)]||'text/plain'];
+  const sh=d.createElement('script');sh.textContent=shim(data);const im=d.createElement('script');im.type='importmap';im.textContent=safe(JSON.stringify({imports:map}));
+  if(d.querySelector('script[type=module]'))d.head.prepend(sh,im);else d.head.prepend(sh);
+  if(!d.querySelector('meta[charset]')){const m=d.createElement('meta');m.setAttribute('charset','utf-8');d.head.prepend(m)}
+  return'<!doctype html>\n'+d.documentElement.outerHTML}
+const SANDBOX='allow-scripts allow-forms allow-modals allow-popups allow-downloads';
+let live=null;
+function frameFor(fs,page){const f=document.createElement('iframe');f.setAttribute('sandbox',SANDBOX);f.style.cssText='width:100%;height:100%;min-height:320px;border:0;background:#fff';f.srcdoc=buildPage(fs,page);live={f,fs,page};return f}
+addEventListener('message',e=>{if(!live||e.source!==live.f.contentWindow||!e.data)return;const{algo,v}=e.data;
+  if(algo=='log')term(String(v).slice(0,2000));if(algo=='nav'){const q=resolve(String(v),live.page);if(q&&q in live.fs){live.page=q;live.f.srcdoc=buildPage(live.fs,q)}else term('✖ صفحه پیدا نشد: '+v)}});
+function overlay(node){const d=document.createElement('div');d.id='full';d.innerHTML='<button>بستن ✕</button>';d.querySelector('button').onclick=()=>d.remove();d.append(node);document.body.append(d)}
+fullPreview=function(){overlay(frameFor({'index.html':code()},'index.html'))};
+
+/* مارک‌داون ساده */
+function md(t){const inl=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>').replace(/\[([^\]]+)\]\((https?:[^)\s"]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  let h='',pre=null,ul=false;const end=()=>{if(ul){h+='</ul>';ul=false}};
+  for(const l of t.split('\n')){if(/^```/.test(l)){end();if(pre===null)pre=[];else{h+=`<pre class="b">${esc(pre.join('\n'))}</pre>`;pre=null}continue}if(pre){pre.push(l);continue}
+    let m;if(m=l.match(/^(#{1,6})\s+(.*)/)){end();h+=`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`}else if(m=l.match(/^\s*([-*+]|\d+\.)\s+(.*)/)){if(!ul){h+='<ul>';ul=true}h+=`<li>${inl(m[2])}</li>`}else{end();h+=l.trim()?`<p>${inl(l)}</p>`:''}}
+  end();if(pre)h+=`<pre class="b">${esc(pre.join('\n'))}</pre>`;return'<div dir="auto">'+h+'</div>'}
+const paint=(s,p)=>{const e=ext(p);if(['md','txt','csv'].includes(e))return esc(s);const c=['py','yml','yaml','sh','toml','env'].includes(e)?'#.*':e=='css'?'\\/\\*.*?\\*\\/':'\\/\\/.*|\\/\\*.*?\\*\\/';
+  return esc(s).replace(new RegExp(`("(?:\\\\.|[^"\\\\\\n])*"|'(?:\\\\.|[^'\\\\\\n])*')|(${c})|\\b(const|let|var|function|return|if|else|for|while|class|import|export|from|def|new|await|async|true|false|null)\\b|\\b(\\d+)\\b`,'g'),(m,s_,c_,k)=>`<span class="${s_?'s':c_?'c':k?'k':'n'}">${m}</span>`)};
+
+/* ZIP */
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+const crc=u=>{let c=-1;for(const b of u)c=CRC[(c^b)&255]^(c>>>8);return(c^-1)>>>0};
+function zip(fs){const enc=new TextEncoder(),parts=[],dir=[];let off=0;const rec=(sz,list)=>{const u=new Uint8Array(sz),v=new DataView(u.buffer);let o=0;for(const[n,x]of list){n==2?v.setUint16(o,x,true):v.setUint32(o,x,true);o+=n}return u};
+  for(const[p,val]of Object.entries(fs)){const name=enc.encode(p),data=typeof val=='string'?enc.encode(val):val,c=crc(data),n=data.length;
+    const common=[[2,20],[2,0x800],[2,0],[2,0],[2,33],[4,c],[4,n],[4,n],[2,name.length],[2,0]];
+    parts.push(rec(30,[[4,0x04034b50],...common]),name,data);dir.push(rec(46,[[4,0x02014b50],[2,20],...common,[2,0],[2,0],[2,0],[4,0],[4,off]]),name);off+=30+name.length+n}
+  const size=dir.reduce((s,x)=>s+x.length,0),count=dir.length/2;return new Blob([...parts,...dir,rec(22,[[4,0x06054b50],[2,0],[2,0],[2,count],[2,count],[4,size],[4,off],[2,0]])],{type:'application/zip'})}
+async function unzip(buf){const u=new Uint8Array(buf),v=new DataView(buf),dec=new TextDecoder(),out={};let e=u.length-22;while(e>=0&&v.getUint32(e,true)!=0x06054b50)e--;if(e<0)throw Error('فایل ZIP معتبر نیست');
+  let o=v.getUint32(e+16,true);for(let i=v.getUint16(e+10,true);i>0;i--){const m=v.getUint16(o+10,true),cs=v.getUint32(o+20,true),nl=v.getUint16(o+28,true),lo=v.getUint32(o+42,true),p=dec.decode(u.subarray(o+46,o+46+nl));
+    o+=46+nl+v.getUint16(o+30,true)+v.getUint16(o+32,true);if(p.endsWith('/')||p.startsWith('__MACOSX'))continue;
+    const st=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let d=u.slice(st,st+cs);
+    if(m==8)d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else if(m!=0)throw Error('فشرده‌سازی پشتیبانی نمی‌شود: '+p);
+    out[p]=TEXT.test(p)?dec.decode(d):d}
+  const k=Object.keys(out),root=k[0]?.split('/')[0]+'/';return k.length&&k.every(p=>p.startsWith(root))?Object.fromEntries(k.map(p=>[p.slice(root.length),out[p]])):out}
+const download=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+
+/* رابط پروژه */
+const clean=p=>(p||'').trim().replace(/\\/g,'/').split('/').filter(x=>x&&x!='.'&&x!='..').join('/');
+function drawTree(){const t=$('ptree');if(!t)return;t.textContent='';const done=new Set();
+  const row=(label,depth,path,dir)=>{const r=document.createElement('div');r.className='row'+(path==pf?' on':'');r.style.paddingLeft=8+depth*14+'px';
+    const n=document.createElement('span');n.textContent=(dir?'▾ ':'')+label;r.append(n);if(!dir)n.onclick=()=>{pf=path;editFile()};
+    for(const[l,f]of[['✎',()=>rename(path,dir)],['✕',()=>remove(path,dir)]]){const b=document.createElement('button');b.textContent=l;b.title=l=='✎'?'rename':'delete';b.onclick=f;r.append(b)}t.append(r)};
+  const key=p=>p.split('/').map((s,i,a)=>(i<a.length-1?'0':'1')+s).join('/');
+  Object.keys(files).sort((a,b)=>key(a)<key(b)?-1:1).forEach(p=>{const s=p.split('/');for(let i=1;i<s.length;i++){const d=s.slice(0,i).join('/');if(!done.has(d)){done.add(d);row(s[i-1],i-1,d,true)}}row(s.at(-1),s.length-1,p,false)})}
+function rename(path,dir){const to=clean(prompt('نام یا مسیر جدید:',path));if(!to||to==path)return;
+  const moves=Object.keys(files).filter(p=>dir?p.startsWith(path+'/'):p==path).map(p=>[p,to+p.slice(path.length)]);
+  if(moves.some(([,n])=>n in files))return term('✖ فایلی با این نام هست');
+  for(const[o,n]of moves){files[n]=files[o];delete files[o];if(pf==o)pf=n}save();editFile()}
+function remove(path,dir){if(!confirm('حذف شود؟ '+path))return;for(const p of Object.keys(files))if(dir?p.startsWith(path+'/'):p==path)delete files[p];if(!(pf in files))pf=Object.keys(files)[0];save();editFile()}
+function addFile(path,val){const p=clean(path);if(!p)return;if(p in files)return term('✖ این فایل هست');files[p]=val;if(!p.endsWith('.gitkeep'))pf=p;save();editFile()}
+function editFile(){drawTree();const box=$('pedit');if(!box)return;const c=pf&&files[pf];$('pname').textContent=pf||'';
+  if(c===undefined||c===null){box.textContent='فایلی انتخاب نشده';return}
+  if(typeof c!='string'){box.innerHTML=/^image/.test(MIME[ext(pf)]||'')?`<img style="max-width:100%" src="${dataUrl(files,pf)}">`:'<p>فایل غیرمتنی؛ در خروجی ZIP نگه داشته می‌شود.</p>';return}
+  box.innerHTML='<div class="ed"><div id="ln"></div><div class="w"><pre id="hp"></pre><textarea id="pta" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div></div>';
+  const x=$('pta'),path=pf;x.value=c;const sc=()=>{$('hp').scrollTop=$('ln').scrollTop=x.scrollTop;$('hp').scrollLeft=x.scrollLeft},up=()=>{$('hp').innerHTML=(x.value.length<60000?paint(x.value,path):esc(x.value))+'\n ';$('ln').textContent=x.value.split('\n').map((_,i)=>i+1).join('\n');sc()};
+  x.oninput=()=>{files[path]=x.value;save();up()};x.onscroll=sc;x.onkeydown=e=>{if(e.key=='Tab'){e.preventDefault();x.setRangeText('  ',x.selectionStart,x.selectionEnd,'end');x.oninput()}};up()}
+async function runFile(){const p=pf,c=files[p],e=ext(p||''),v=$('pedit');if(typeof c!='string')return;$('term').textContent='> '+p;
+  try{if(e=='html'||e=='htm'||e=='css'){const page=e=='css'?('index.html'in files?'index.html':Object.keys(files).find(k=>/\.html?$/.test(k))):p;if(!page)return term('✖ فایل HTML نیست');v.replaceChildren(frameFor(files,page))}
+    else if(e=='js'||e=='mjs'){const mod=/^\s*(import|export)\b/m.test(c)?' type="module"':'';v.replaceChildren(frameFor({...files,'_run.html':`<body><script${mod} src="/${p}"><\/script>`},'_run.html'))}
+    else if(e=='md')v.innerHTML=md(c);else if(e=='svg'){const i=new Image();i.src=dataUrl(files,p);i.style.maxWidth='100%';v.replaceChildren(i)}
+    else if(e=='json'){try{const j=JSON.stringify(JSON.parse(c),null,2);v.innerHTML='<pre class="b"></pre>';v.firstChild.textContent=j;term('✔ JSON معتبر است')}catch(x){term('✖ '+x.message)}}
+    else if(['py','c','cpp','java','pas'].includes(e)){term('⏳ ...');const r=await runCode(e,c,$('in').value);term(r.out+(r.err?'\n✖ '+r.err:'\n✔ finished'))}
+    else{v.innerHTML='<pre class="b" dir="auto" style="white-space:pre-wrap"></pre>';v.firstChild.textContent=c}}
+  catch(x){term('✖ '+x.message)}}
+async function project(){document.body.classList.remove('menu');document.body.classList.add('proj');tab='proj';await loadFiles();if(tab!='proj')return;if(!(pf in files))pf=Object.keys(files)[0];
+  const t=$('tabs');t.innerHTML='<button id="pn">➕ فایل</button><button id="pd">➕ پوشه</button><button id="pu">⬆ بارگذاری / ZIP</button><button id="pz">⬇ خروجی ZIP</button><button id="pe">&lt;/&gt; ویرایش</button><button id="pr2">▶ نمایش</button><button id="pfu">⛶ تمام‌صفحه</button><span id="pname" dir="ltr"></span><input id="pup" type="file" multiple hidden>';
+  $('view').innerHTML='<div id="proj" dir="ltr"><div id="ptree"></div><div id="pedit"></div></div>';$('st').textContent='پروژه · فایل‌ها در همین مرورگر ذخیره می‌شوند؛ برای پشتیبان ZIP بگیرید';
+  $('pn').onclick=()=>addFile(prompt('مسیر فایل (مثلاً js/app.js):'),'');
+  $('pd').onclick=()=>{const d=clean(prompt('نام پوشه:'));if(d)addFile(d+'/.gitkeep','')};
+  $('pu').onclick=()=>$('pup').click();
+  $('pup').onchange=async e=>{try{for(const f of e.target.files){let inc;if(/\.zip$/i.test(f.name))inc=await unzip(await f.arrayBuffer());else inc={[f.name]:TEXT.test(f.name)?await f.text():new Uint8Array(await f.arrayBuffer())};
+      for(const[p,c]of Object.entries(inc)){const q=clean(p);if(q&&(!(q in files)||confirm('جایگزین شود؟ '+q))){files[q]=c;pf=q}}}save();editFile()}catch(x){term('✖ '+x.message)}e.target.value=''};
+  $('pz').onclick=()=>download(zip(files),'project.zip');$('pe').onclick=editFile;$('pr2').onclick=runFile;
+  $('pfu').onclick=()=>{const page=/\.html?$/.test(pf)?pf:Object.keys(files).find(k=>/(^|\/)index\.html$/.test(k));page?overlay(frameFor(files,page)):term('✖ فایل HTML نیست')};
+  editFile()}
+const run3=run;run=async function(){return tab=='proj'?runFile():run3()};
+$('tplay').onclick=async()=>{const b=$('tplay');if(b.disabled)return;b.disabled=true;if(tab!='code'&&tab!='proj')show('code');try{await run()}finally{b.disabled=false}};
+$('tcode').onclick=()=>tab=='proj'?editFile():show('code');
+const show3=show;show=function(t){document.body.classList.remove('proj');show3(t);if(t=='vis'&&all[cur].lang=='html'){const old=$('view').querySelector('iframe');if(old)old.replaceWith(frameFor({'index.html':code()},'index.html'))}};
+const pb=document.createElement('button');pb.textContent='📑 پروژه';pb.id='pbtn';pb.onclick=project;nb.after(pb);
 show('learn');
 </script></body></html>
