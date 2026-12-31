@@ -26,6 +26,11 @@ svg{max-width:100%}circle{fill:var(--p);stroke:var(--a);stroke-width:2}circle.h{
 @media(max-width:700px){aside{width:130px;font-size:12px}}
 .nd.if{border-color:#e5a50a;border-radius:20px}.nd.io{border-color:#2ea043;transform:skewX(-8deg)}.asc{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));direction:ltr}a{color:var(--a)}mark{background:var(--a);color:#000}code{user-select:all}#mn{display:none}body{height:100dvh}
 @media(max-width:700px){#mn{display:block}aside{display:none;width:100%;font-size:15px}body.menu aside{display:block}body.menu section{display:none}header{gap:4px}header button{padding:4px 7px}#q{width:110px}#bot{flex-direction:column;height:200px}#in{width:100%;height:60px;border-top:1px solid var(--l)}.w textarea,.w pre,#ln,#in,input{font-size:16px!important}}
+textarea.f{display:block;width:100%;min-height:60px;margin:6px 0;padding:8px;background:var(--p);color:var(--f);border:1px solid var(--l);border-radius:4px}textarea.big{min-height:220px}select{font:inherit;color:inherit;background:var(--p);border:1px solid var(--l);border-radius:4px;padding:4px}
+.cell{display:inline-block;min-width:40px;text-align:center;border:2px solid var(--a);border-radius:6px;padding:2px 8px;margin:2px;vertical-align:top}.cell small{display:block;color:var(--m);font-size:11px}.hot{border-color:#e5a50a!important;background:#e5a50a40}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}.bars>div{display:flex;flex-direction:column;align-items:center;min-width:28px;line-height:1.4}.bars i{width:100%;background:var(--a)}.bars i.neg{opacity:.5}.bars i.hot{background:#e5a50a}.bars em{color:#e5a50a;font-size:12px;min-height:18px}
+.grid{border-collapse:collapse}.grid td{border:1px solid var(--l);padding:2px 8px;text-align:center}.stk{display:inline-flex;flex-direction:column}.var{overflow-x:auto}.ctl{display:flex;gap:4px;flex-wrap:wrap}.ctl input{flex:1;min-width:120px}
+.add{color:#2ea043}.del{color:#f85149}.modal{position:fixed;inset:0;background:#000a;z-index:9;display:flex;align-items:center;justify-content:center;padding:12px}.modal>div{background:var(--bg);border:1px solid var(--a);border-radius:8px;padding:12px;width:min(600px,100%);max-height:100%;overflow:auto}.modal textarea{display:block;width:100%;height:120px;margin:6px 0;background:var(--p);color:var(--f);font-size:16px;direction:ltr}
 </style></head><body>
 <header><button id="mn">☰</button><b style="color:var(--a)">⌘ AlgoStudio</b><input id="q" placeholder="جستجو (Ctrl+P)"><button id="run">▶ اجرا (Ctrl+Enter)</button><button id="rs">بازنشانی کد</button><button id="pr">🎤 ارائه</button><button id="ib">📦 نصب‌ها</button><button id="sb">&lt;/&gt; کد کامل</button><button id="th">◐ تم</button></header>
 <main><aside id="ex"></aside><section><div class="tabs" id="tabs"></div><div id="view"></div>
@@ -252,5 +257,223 @@ v.innerHTML=L.map(([n],k)=>`<h3>${n} <button data-k="${k}">کپی</button></h3><
 v.querySelectorAll('pre').forEach((p,k)=>p.textContent=L[k][1]);v.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>copy(L[b.dataset.k][1]));v.querySelector('iframe').srcdoc=L[3][1]}
 let last=null;
 $('in').value='';$('ib').onclick=installs;$('sb').onclick=source;$('mn').onclick=()=>document.body.classList.toggle('menu');
+/* ===== AlgoStudio+ : الگوریتم دلخواه، تبدیل زبان، اجرای تصویری، ایجنت دیباگ ===== */
+const LANG={c:'C',cpp:'C++',py:'Python',js:'JavaScript',java:'Java',pas:'Pascal',html:'HTML'};
+const jget=(k,d)=>{try{return JSON.parse(store.g(k))??d}catch(e){return d}},jset=(k,v)=>store.s(k,JSON.stringify(v));
+const seenFile=new Set();
+all.forEach(a=>{let base=a.file.replace(/\.\w+$/,'');while(seenFile.has(base))base+='2';seenFile.add(base);a.file=base+'.'+a.file.split('.').pop();a.base=base;a.orig=a.code;a.lang0=a.lang});
+function pushCustom(c){all.push({g:'الگوریتم‌های من',custom:c.id,name:c.name.replace(/[<>&"']/g,''),lang:c.lang,lang0:c.lang,code:c.code,orig:c.code,base:c.id,file:c.id+'.'+c.lang,desc:'الگوریتم دلخواه شما. از تب‌های بالا آن را اجرا، تبدیل، مصور یا دیباگ کنید.',inp:c.inp||''})}
+jget('custom',[]).forEach(pushCustom);
+const src0=a=>store.g(a.file)??a.code;
+function setVersion(a,lang,text){const v=jget('vers:'+a.base,{});v[a.lang]=src0(a);if(text!=null)v[lang]=text;jset('vers:'+a.base,v);
+  a.lang=lang;a.file=a.base+'.'+lang;a.code=v[lang]??a.orig;store.s(a.file,a.code)}
+
+/* ---------- هوش مصنوعی ---------- */
+const cfg=()=>jget('ai',{type:'openai',base:'',key:'',model:''});
+const fence=t=>{const m=[...t.matchAll(/```[^\n]*\n([\s\S]*?)```/g)];return m.length?m[m.length-1][1].replace(/\n$/,''):null};
+function manual(prompt){return new Promise((ok,no)=>{const d=document.createElement('div');d.className='modal';
+  d.innerHTML='<div><b>بدون کلید API</b><p>۱) متن را کپی کنید و به هر دستیار هوش مصنوعی بدهید. ۲) کل جوابش را پایین بچسبانید.</p><textarea readonly></textarea><button data-c>کپی متن</button><textarea placeholder="paste the answer here"></textarea><button data-ok>ادامه</button> <button data-no>انصراف</button></div>';
+  document.body.append(d);const[p,ans]=d.querySelectorAll('textarea');p.value=prompt;
+  d.querySelector('[data-c]').onclick=()=>copy(prompt);
+  d.querySelector('[data-ok]').onclick=()=>{if(!ans.value.trim())return;d.remove();ok(ans.value)};
+  d.querySelector('[data-no]').onclick=()=>{d.remove();no(Error('لغو شد'))}})}
+async function ask(prompt){const c=cfg(),sys='You are a careful programming tutor. Follow the output format exactly.';
+  if(!c.key||!c.model)return manual(prompt);
+  const an=c.type=='anthropic',base=(c.base||(an?'https://api.anthropic.com':'https://api.openai.com/v1')).replace(/\/+$/,'');
+  const r=await fetch(base+(an?'/v1/messages':'/chat/completions'),{method:'POST',
+    headers:an?{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}:{'content-type':'application/json',authorization:'Bearer '+c.key},
+    body:JSON.stringify(an?{model:c.model,max_tokens:8000,system:sys,messages:[{role:'user',content:prompt}]}:{model:c.model,messages:[{role:'system',content:sys},{role:'user',content:prompt}]})});
+  if(!r.ok)throw Error('خطای سرویس AI: '+r.status+' '+(await r.text()).slice(0,200));
+  const j=await r.json();return an?j.content.map(x=>x.text||'').join(''):j.choices[0].message.content}
+const RULES={c:'a complete C program using stdio',cpp:'a complete C++ program',py:'a complete Python 3 program',js:'a complete Node.js program that reads stdin with require("fs").readFileSync(0,"utf8")',java:'a complete Java program whose class is named Main and is NOT declared public',pas:'a complete Free Pascal program',html:'a complete self-contained HTML page with JavaScript that shows the input and output visually'};
+const convPrompt=(code,from,to,stdin,extra='')=>`Convert this ${LANG[from]} code to ${RULES[to]}. Keep the same algorithm, the same stdin format and exactly the same printed output. If the source is only a fragment, complete it into a runnable program with a small demo. ${extra}\nSample stdin:\n${stdin||'(none)'}\n\nReply with one fenced code block only.\n\n\`\`\`\n${code}\n\`\`\``;
+async function convert(code,from,to,stdin,extra){const t=await ask(convPrompt(code,from,to,stdin,extra)),c=fence(t);if(c==null)throw Error('در جواب، بلوک کد ``` پیدا نشد');return c}
+
+/* ---------- اجرا ---------- */
+const TRACER=`
+import sys,io,json,os,base64,math,types,collections
+os.environ['MPLBACKEND']='Agg'
+out=io.StringIO(); steps=[]; err=''; img=''; cut=False
+def enc(v,d=0,seen=()):
+    if v is None or isinstance(v,bool): return v
+    if isinstance(v,int): return v if abs(v)<2**53 else str(v)
+    if isinstance(v,float): return v if math.isfinite(v) else str(v)
+    if isinstance(v,str): return v[:80]
+    if d>8 or len(seen)>60 or id(v) in seen: return {'$':'more'}
+    s=seen+(id(v),)
+    if isinstance(v,(list,tuple,collections.deque)): return {'$':'list','v':[enc(x,d+1,s) for x in list(v)[:60]]}
+    if isinstance(v,(set,frozenset)): return {'$':'set','v':[enc(x,d+1,s) for x in list(v)[:60]]}
+    if isinstance(v,dict): return {'$':'dict','v':[[str(k)[:30],enc(x,d+1,s)] for k,x in list(v.items())[:60]]}
+    if hasattr(v,'__dict__') and not isinstance(v,type) and not callable(v):
+        return {'$':'obj','c':type(v).__name__,'f':{k:enc(x,d if k in ('next','link') else d+1,s) for k,x in list(vars(v).items())[:8]}}
+    return repr(v)[:60]
+def snap(ns):
+    r={}
+    for k,v in list(ns.items()):
+        if k.startswith('__') or isinstance(v,(types.ModuleType,types.FunctionType,type)) or callable(v): continue
+        r[k]=enc(v)
+    return r
+def t(f,e,a):
+    global cut
+    c=f.f_code
+    if c.co_filename!='U' or (c.co_name.startswith('<') and c.co_name!='<module>') or '__qualname__' in f.f_locals: return None
+    if e in ('line','return'):
+        if len(steps)>=800:
+            cut=True; raise RuntimeError('step limit (800)')
+        v=snap(f.f_globals) if c.co_name!='<module>' else {}
+        v.update(snap(f.f_locals))
+        depth=0; p=f
+        while p is not None and p.f_code.co_filename=='U': depth+=1; p=p.f_back
+        steps.append({'l':f.f_lineno,'fn':c.co_name,'d':depth-1,'v':v,'o':len(out.getvalue())})
+    return t
+old=sys.stdin,sys.stdout
+sys.stdin,sys.stdout=io.StringIO(INP),out
+try:
+    if TR: sys.settrace(t)
+    exec(compile(SRC,'U','exec'),{'__name__':'__main__'})
+except SystemExit: pass
+except BaseException as x: err=type(x).__name__+': '+str(x)+''.join(' (line %d)'%n for n in [getattr(x,'lineno',None)] if n)
+finally:
+    sys.settrace(None); sys.stdin,sys.stdout=old
+if 'matplotlib.pyplot' in sys.modules:
+    plt=sys.modules['matplotlib.pyplot']
+    if plt.get_fignums():
+        b=io.BytesIO(); plt.savefig(b,format='png'); plt.close('all'); img=base64.b64encode(b.getvalue()).decode()
+json.dumps({'steps':steps,'out':out.getvalue(),'err':err,'img':img,'cut':cut})
+`;
+async function pyRun(src,inp,trace){const p=await getPy();await p.loadPackagesFromImports(src);p.globals.set('SRC',src);p.globals.set('INP',inp);p.globals.set('TR',trace?1:0);return JSON.parse(await p.runPythonAsync(TRACER))}
+let compilers=null;
+async function compilerFor(lang){if(!compilers){const r=await fetch('https://wandbox.org/api/list.json');if(!r.ok)throw Error('wandbox '+r.status);compilers=await r.json()}
+  const[L,pref]={c:['C','gcc-head-c'],cpp:['C++','gcc-head'],py:['Python','cpython-head'],js:['JavaScript','nodejs'],java:['Java','openjdk'],pas:['Pascal','fpc']}[lang];
+  const l=compilers.filter(x=>x.language==L),c=l.find(x=>x.name==pref)||l.find(x=>x.name.startsWith(pref))||l[0];if(!c)throw Error('کامپایلر '+L+' روی wandbox نیست');return c.name}
+const local2=async(src,inp)=>{const r=await pyRun(src,inp,0);return{ok:!r.err,out:r.out,err:r.err,img:r.img}};
+async function runCode(lang,src,inp){
+  if(lang=='py'&&/matplotlib|numpy|pandas/.test(src))return local2(src,inp);
+  try{const r=await fetch('https://wandbox.org/api/compile.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({compiler:await compilerFor(lang),code:src,stdin:inp})});
+    if(!r.ok)throw Error('wandbox '+r.status);const j=await r.json(),ok=String(j.status)=='0'&&!j.signal;
+    return{ok,out:j.program_output||'',err:(j.compiler_error||'')+(j.program_error||'')+(ok?'':'\n[exit '+(j.signal||j.status)+']')}}
+  catch(e){if(lang=='py')return local2(src,inp);
+    if(lang=='cpp'){let res;exec(src,inp,(o,x)=>res={ok:!x,out:o,err:x,sim:true});if(res)return res}throw e}}
+run=async function(){const a=all[cur];if(a.ds&&a.lang=='pas'&&code()==a.orig)return show('lab');if(a.lang=='html')return show('vis');
+  const src=code(),inp=$('in').value;if(!['code','viz','conv','agent'].includes(tab))show('code');$('term').textContent='> run '+a.file;term('⏳ ...');
+  try{const r=await runCode(a.lang,src,inp);if(r.sim)term('(شبیه‌ساز ساده‌ی آفلاین)');term(r.out+(r.err?'\n✖ '+r.err:'')+(r.ok?'\n✔ finished':''));
+    if(r.img){const i=new Image();i.src='data:image/png;base64,'+r.img;i.style.maxWidth='100%';$('view').replaceChildren(i)}}
+  catch(e){term('✖ '+e.message)}};
+$('run').onclick=()=>run();
+
+/* ---------- اجرای تصویری ---------- */
+const show_=x=>x===null?'None':typeof x!='object'?String(x):x.$=='list'?'['+x.v.map(show_).join(', ')+']':x.$=='set'?'{'+x.v.map(show_).join(', ')+'}':x.$=='dict'?'{'+x.v.map(([k,v])=>k+': '+show_(v)).join(', ')+'}':x.$=='obj'?x.c:'…';
+const box=(t,hot,sub='')=>`<span class="cell${hot?' hot':''}">${esc(t)}${sub?`<small>${esc(sub)}</small>`:''}</span>`;
+const IDX=/^(i|j|k|l|r|lo|hi|low|high|mid|left|right|p|q|top|front|rear|start|end|idx|min_idx|pos)$/i;
+function graphSvg(g,vars){const names=[...new Set(g.flatMap(([k,v])=>[k,...v.v.map(x=>String(x!==null&&x.$=='list'?x.v[0]:x))]))].slice(0,30);
+  const P={},n=names.length;names.forEach((k,i)=>P[k]=[200+140*Math.cos(2*Math.PI*i/n-Math.PI/2),170+140*Math.sin(2*Math.PI*i/n-Math.PI/2)]);
+  const seen=new Set();for(const[k,v]of Object.entries(vars))if(/visit|seen|mark/i.test(k)&&v&&v.v)v.$=='dict'?v.v.forEach(([a,b])=>b&&seen.add(a)):v.v.forEach((x,i)=>typeof x=='boolean'?x&&seen.add(String(i)):seen.add(String(x)));
+  const now=['u','v','node','cur','current','n','s'].map(k=>String(vars[k]));
+  return`<svg viewBox="0 0 400 340" width="420">`+g.flatMap(([k,v])=>v.v.map(x=>{const t=String(x!==null&&x.$=='list'?x.v[0]:x);return P[t]?`<line x1="${P[k][0]}" y1="${P[k][1]}" x2="${P[t][0]}" y2="${P[t][1]}"/>`:''})).join('')+names.map(k=>`<circle cx="${P[k][0]}" cy="${P[k][1]}" r="18" class="${seen.has(k)?'h':''}" ${now.includes(k)?'style="stroke:#e5a50a;stroke-width:5"':''}/><text x="${P[k][0]}" y="${P[k][1]+5}">${esc(k)}</text>`).join('')+'</svg>'}
+const kids=o=>[o.f.left??o.f.llink,o.f.right??o.f.rlink];
+const label=o=>show_(o.f.data??o.f.val??o.f.value??o.f.key??o.c);
+function treeSvg(root){let s='',x=0,depth=0;const walk=(n,d)=>{if(!n||n.$!='obj')return null;const[l,r]=kids(n),L=walk(l,d+1),px=30+44*x++,py=25+55*d,R=walk(r,d+1);depth=Math.max(depth,d);
+  for(const c of[L,R])if(c)s=`<line x1="${px}" y1="${py}" x2="${c[0]}" y2="${c[1]}"/>`+s;s+=`<circle cx="${px}" cy="${py}" r="18"/><text x="${px}" y="${py+5}">${esc(label(n))}</text>`;return[px,py]};
+  walk(root,0);return`<svg viewBox="0 0 ${44*x+20} ${55*depth+55}" width="${44*x+20}">${s}</svg>`}
+function draw(name,x,prev,vars){
+  if(x&&x.$=='obj'){if('next'in x.f||'link'in x.f){let h='',n=x,m=0;while(n&&n.$=='obj'&&m++<40){h+=box(label(n))+' → ';n=n.f.next!==undefined?n.f.next:n.f.link}return h+(n?'…':'None')}
+    if(['left','right','llink','rlink'].some(k=>k in x.f))return treeSvg(x);
+    return Object.entries(x.f).map(([k,v])=>box(show_(v),false,k)).join('')}
+  if(x&&x.$=='dict'){if(x.v.length&&x.v.every(([,v])=>v&&v.$=='list'))return graphSvg(x.v,vars);
+    return x.v.map(([k,v])=>box(show_(v),false,k)).join('')||'{}'}
+  if(x&&x.$=='set')return x.v.map(v=>box(show_(v))).join('')||'∅';
+  const a=x.v,old=prev&&prev.v||[],diff=i=>prev&&JSON.stringify(a[i])!==JSON.stringify(old[i]);
+  if(!a.length)return'[ ]';
+  if(a.every(r=>r&&r.$=='list'))return'<table class="grid">'+a.map((r,i)=>'<tr>'+r.v.map((c,j)=>`<td class="${old[i]&&JSON.stringify(old[i].v[j])!==JSON.stringify(c)?'hot':''}">${esc(show_(c))}</td>`).join('')+'</tr>').join('')+'</table>';
+  const ptr=i=>Object.entries(vars).filter(([k,v])=>IDX.test(k)&&v===i).map(([k])=>k).join(',');
+  if(/stack/i.test(name))return'<div class="stk">'+a.map((v,i)=>box(show_(v),diff(i),i==a.length-1?'← top':'')).reverse().join('')+'</div>';
+  if(/queue/i.test(name))return'front → '+a.map((v,i)=>box(show_(v),diff(i))).join('')+' ← rear';
+  if(a.every(v=>typeof v=='number')&&a.length>1){const M=Math.max(...a.map(Math.abs),1);
+    return'<div class="bars">'+a.map((v,i)=>`<div><b>${esc(String(v))}</b><i class="${diff(i)?'hot':''}${v<0?' neg':''}" style="height:${4+90*Math.abs(v)/M}px"></i><small>${i}</small><em>${esc(ptr(i))}</em></div>`).join('')+'</div>'}
+  return a.map((v,i)=>box(show_(v),diff(i),ptr(i)||String(i))).join('')}
+function frame(v,steps,k,lines,out){const s=steps[k],p=k&&steps[k-1].fn==s.fn&&steps[k-1].d==s.d?steps[k-1].v:null;
+  let scal='',rest='';for(const[n,x]of Object.entries(s.v)){if(x===null||typeof x!='object')scal+=`<span class="nd${p&&p[n]!==x?' hot':''}" dir="ltr">${esc(n)} = ${esc(show_(x))}</span>`;else rest+=`<h4>${esc(n)}</h4><div class="var">${draw(n,x,p&&p[n],s.v)}</div>`}
+  v.innerHTML=`<p dir="rtl">گام ${k+1} از ${steps.length} · تابع: ${esc(s.fn)} · عمق فراخوانی: ${s.d}</p>${scal}${rest}<pre class="b">${lines.map((l,i)=>i==s.l-1?`<mark>▶ ${esc(l)}</mark>`:'  '+esc(l)).join('\n')}</pre><h4>خروجی تا اینجا</h4><pre class="b">${esc(out.slice(0,k==steps.length-1?out.length:s.o))}</pre>`}
+async function pySource(a){const s=code();if(a.lang=='py')return s;if(a.py&&a.lang=='cpp'&&s==a.cpp)return a.py;
+  const key='viz:'+a.base+'.'+a.lang,c=jget(key,null);if(c&&c.src==s)return c.py;
+  const py=await convert(s,a.lang,'py',$('in').value,'This is for a step-by-step visualizer: use only the standard library, one statement per line, plain lists/dicts/classes, and descriptive variable names (stack, queue, visited, i, j).');
+  jset(key,{src:s,py});return py}
+function vizTab(){const a=all[cur],v=$('view');
+  v.innerHTML='<p>کد خط‌به‌خط اجرا می‌شود: آرایه‌ها نموداری، پشته و صف، جدول دوبعدی، لیست پیوندی، درخت و گراف رسم می‌شوند.'+(a.lang=='py'?'':' کد غیرپایتون ابتدا به پایتون معادل تبدیل می‌شود.')+'</p><button id="vgo">🎬 ساخت انیمیشن</button><div id="vz" dir="ltr"></div>';
+  $('vgo').onclick=async()=>{const z=$('vz'),btn=$('vgo');btn.disabled=true;z.textContent='⏳ ...';
+    try{const src=await pySource(a),r=await pyRun(src,$('in').value,1);if(!z.isConnected)return;btn.disabled=false;
+      if(!r.steps.length){z.textContent=r.err||'گامی ثبت نشد';return}
+      z.innerHTML='<div class="ctl"><button>⏮</button><button>▶</button><button>⏭</button><input type="range" min="0" value="0"><select><option value="900">آهسته</option><option value="450" selected>عادی</option><option value="120">سریع</option></select></div><p></p><div></div>';
+      const[prev,play,next]=z.querySelectorAll('button'),sl=z.querySelector('input'),sp=z.querySelector('select'),stage=z.lastChild,lines=src.split('\n');
+      z.children[1].textContent=(r.err?'✖ '+r.err:'')+(r.cut?' — فقط ۸۰۰ گام اول نمایش داده می‌شود':'');
+      sl.max=r.steps.length-1;let timer=null;const go_=k=>{sl.value=k;frame(stage,r.steps,+sl.value,lines,r.out)},stop=()=>{clearInterval(timer);timer=null;play.textContent='▶'};
+      prev.onclick=()=>{stop();go_(+sl.value-1)};next.onclick=()=>{stop();go_(+sl.value+1)};sl.oninput=()=>{stop();go_(+sl.value)};
+      play.onclick=()=>{if(timer)return stop();if(+sl.value==+sl.max)go_(0);play.textContent='⏸';timer=setInterval(()=>{if(!z.isConnected||+sl.value>=+sl.max)return stop();go_(+sl.value+1)},+sp.value)};
+      go_(0);if(r.img){const i=new Image();i.src='data:image/png;base64,'+r.img;i.style.maxWidth='100%';z.append(i)}}
+    catch(e){z.textContent='✖ '+e.message;btn.disabled=false}}}
+
+/* ---------- تبدیل زبان ---------- */
+const norm=s=>s.replace(/\r/g,'').split('\n').map(l=>l.trimEnd()).join('\n').trim();
+function convTab(){const a=all[cur],v=$('view'),saved=Object.keys(jget('vers:'+a.base,{})).filter(l=>l!=a.lang);
+  v.innerHTML=`<p>کد فعلی (${LANG[a.lang]}) را به زبان دیگر تبدیل کنید:</p>`+Object.keys(LANG).filter(l=>l!=a.lang).map(l=>`<button data-to="${l}">${LANG[l]}</button> `).join('')+(saved.length?'<h4>نسخه‌های ذخیره‌شده</h4>'+saved.map(l=>`<button data-open="${l}">${LANG[l]}</button> `).join(''):'')+'<div id="cv"></div>';
+  v.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{setVersion(a,b.dataset.open);show('code')});
+  v.querySelectorAll('[data-to]').forEach(b=>b.onclick=async()=>{const to=b.dataset.to,from=a.lang,src=code(),inp=$('in').value,st=$('cv');st.textContent='⏳ در حال تبدیل...';
+    try{const out=await convert(src,from,to,inp);if(all[cur]!==a||a.lang!=from)return;setVersion(a,to,out);show(to=='html'?'vis':'code');
+      if(to=='html'||from=='html'||(from=='pas'&&src==a.orig))return;
+      $('term').textContent='⏳ مقایسه‌ی خروجی دو نسخه...';
+      const[x,y]=await Promise.all([runCode(from,src,inp),runCode(to,out,inp)]);
+      term(`${LANG[from]}:\n${x.out}${x.err}\n${LANG[to]}:\n${y.out}${y.err}`);
+      term(x.ok&&y.ok&&norm(x.out)==norm(y.out)?'✔ خروجی دو نسخه برای این ورودی یکسان است':'⚠ خروجی‌ها یکسان نیست یا خطا هست؛ تب 🤖 ایجنت را باز کنید')}
+    catch(e){st.isConnected?st.textContent='✖ '+e.message:term('✖ '+e.message)}})}
+
+/* ---------- ایجنت دیباگ ---------- */
+function diff(a,b){const x=a.split('\n'),y=b.split('\n');if(x.length*y.length>4e6)return esc(b);
+  const T=Array.from({length:x.length+1},()=>new Uint16Array(y.length+1));
+  for(let i=x.length-1;i>=0;i--)for(let j=y.length-1;j>=0;j--)T[i][j]=x[i]==y[j]?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
+  let i=0,j=0,h=[];while(i<x.length||j<y.length){if(i<x.length&&j<y.length&&x[i]==y[j]){h.push('  '+esc(x[i]));i++;j++}else if(j<y.length&&(i==x.length||T[i][j+1]>=T[i+1][j]))h.push(`<span class="add">+ ${esc(y[j++])}</span>`);else h.push(`<span class="del">- ${esc(x[i++])}</span>`)}return h.join('\n')}
+let agentBusy=false;
+async function agent(goal,expect,log){const a=all[cur],lang=a.lang,first=code(),inp=$('in').value;let src=first;
+  const say=(t,pre)=>{const e=document.createElement(pre?'pre':'p');if(pre){e.className='b';e.innerHTML=pre}e[pre?'ariaLabel':'textContent']=t;log.append(e)};
+  const good=r=>r.ok&&(!expect||norm(r.out)==norm(expect));
+  say('▶ اجرای کد...');let r=await runCode(lang,src,inp);
+  if(good(r)&&!goal){say('✔ کد بدون خطا اجرا شد. اگر نتیجه اشتباه است، مشکل یا خروجی مورد انتظار را بنویسید.');say('',esc(r.out));return}
+  for(let n=1;n<=3;n++){say(`🔎 دور ${n}: ${r.err?'خطا: '+r.err.slice(0,300):'خروجی: '+r.out.slice(0,300)}`);
+    const reply=await ask(`Debug and fix this ${LANG[lang]} program. It must be ${RULES[lang]}.\nUser request: ${goal||'(fix errors)'}\nStdin:\n${inp}\nExpected output: ${expect||'(not given)'}\nActual stdout:\n${r.out.slice(0,3000)}\nErrors:\n${r.err.slice(0,3000)}\n\nFirst explain the cause briefly in Persian, then give the full corrected program in one fenced code block. Do not hard-code the expected output.\n\n\`\`\`\n${src}\n\`\`\``);
+    const fixed=fence(reply);say(reply.split('```')[0].trim()||'(بدون توضیح)');if(fixed==null){say('✖ کدی در جواب نبود.');return}
+    if(all[cur]!==a||a.lang!=lang||code()!=src){say('متوقف شد: کد یا الگوریتم در این فاصله عوض شده است.');return}
+    say('',diff(src,fixed));src=fixed;store.s(a.file,src);r=await runCode(lang,src,inp);
+    if(good(r)){say(expect?'✔ اصلاح شد و خروجی با مورد انتظار یکی است.':'✔ اصلاح‌شده بدون خطا اجرا شد. درستی نتیجه را خودتان هم بررسی کنید.');say('',esc(r.out));break}
+    if(n==3)say('⚠ بعد از ۳ دور هنوز درست نشد.')}
+  if(src!=first){const b=document.createElement('button');b.textContent='↩ برگرداندن کد قبلی';b.onclick=()=>{store.s(a.file,first);if(all[cur]===a)show('code')};log.append(b)}}
+function agentTab(){const c=cfg(),v=$('view');
+  v.innerHTML=`<p>ایجنت کد را اجرا می‌کند، خطا را می‌خواند، اصلاح می‌کند و دوباره اجرا می‌کند (حداکثر ۳ دور). ورودی برنامه را در کادر input بنویسید.</p>
+<textarea class="f" id="goal" dir="rtl" placeholder="مشکل یا درخواست (اختیاری): مثلاً برای عدد صفر جواب غلط می‌دهد"></textarea><textarea class="f" id="exp" placeholder="expected output (optional)"></textarea><button id="ago">🤖 شروع دیباگ</button><div id="alog"></div>
+<details ${c.key?'':'open'}><summary>⚙ تنظیمات هوش مصنوعی (برای تبدیل، تصویرسازی و دیباگ خودکار)</summary><p>بدون کلید هم کار می‌کند: متن آماده را کپی می‌کنید و جواب را می‌چسبانید. کلید فقط در همین مرورگر ذخیره و مستقیم به سرویس فرستاده می‌شود؛ روی دستگاه مشترک وارد نکنید و کلید با سقف هزینه بسازید.</p>
+<select id="at"><option value="openai">سازگار با OpenAI</option><option value="anthropic">Anthropic (Claude)</option></select> <input id="ab" dir="ltr" placeholder="Base URL (optional)"> <input id="am" dir="ltr" placeholder="model name"> <input id="ak" dir="ltr" type="password" placeholder="API key"> <button id="as">ذخیره</button> <button id="ad">پاک کردن</button></details>`;
+  $('at').value=c.type;$('ab').value=c.base;$('am').value=c.model;$('ak').value=c.key;
+  $('as').onclick=()=>{jset('ai',{type:$('at').value,base:$('ab').value.trim(),model:$('am').value.trim(),key:$('ak').value.trim()});term('✔ ذخیره شد')};
+  $('ad').onclick=()=>{store.d('ai');agentTab()};
+  $('ago').onclick=async()=>{if(agentBusy)return;agentBusy=true;const log=$('alog'),b=$('ago');b.disabled=true;log.textContent='';
+    try{await agent($('goal').value.trim(),$('exp').value,log)}catch(e){log.append('✖ '+e.message)}agentBusy=false;b.disabled=false}}
+
+/* ---------- الگوریتم جدید ---------- */
+function newAlgo(){document.body.classList.remove('menu');tab='new';$('tabs').innerHTML='<b>➕ الگوریتم جدید</b>';
+  $('view').innerHTML='<input id="nn" placeholder="نام الگوریتم"> <select id="nl">'+Object.entries(LANG).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')+'</select><textarea class="f big" id="nc" spellcheck="false" placeholder="paste your code here"></textarea><p>کد ندارید؟ توضیح الگوریتم را بنویسید تا ساخته شود:</p><textarea class="f" id="nd" dir="rtl" placeholder="مثلاً مرتب‌سازی حبابی"></textarea><button id="ng">✨ ساخت کد</button> <button id="ns">ذخیره</button> <span id="nm"></span>';
+  $('nl').value='cpp';
+  $('ng').onclick=async()=>{const d=$('nd').value.trim();if(!d)return;const l=$('nl').value;$('nm').textContent='⏳';
+    try{const t=await ask(`Write ${RULES[l]} for this algorithm: ${d}\nRead input from stdin and print the result. Reply with one fenced code block only.`),c=fence(t);if(c==null)throw Error('بلوک کد پیدا نشد');$('nc').value=c;$('nm').textContent='✔';if(!$('nn').value)$('nn').value=d.slice(0,40)}catch(e){$('nm').textContent='✖ '+e.message}};
+  $('ns').onclick=()=>{const code_=$('nc').value;if(!code_.trim()){$('nm').textContent='کد خالی است';return}
+    const c={id:'my'+Date.now(),name:$('nn').value.trim()||'الگوریتم من',lang:$('nl').value,code:code_},list=jget('custom',[]);list.push(c);jset('custom',list);pushCustom(c);cur=all.length-1;last=null;show('code')}}
+function delAlgo(){const a=all[cur];if(!confirm('این الگوریتم حذف شود؟'))return;jset('custom',jget('custom',[]).filter(c=>c.id!=a.custom));
+  Object.keys(LANG).forEach(l=>store.d(a.base+'.'+l));store.d('vers:'+a.base);all.splice(cur,1);cur=0;last=null;show('learn')}
+
+const show1=show;
+show=function(t){show1(t);const a=all[cur],tb=$('tabs');[...tb.children].forEach(e=>{if(e.textContent.startsWith('🐞'))e.remove()});
+  const add_=(l,f,on)=>{const e=document.createElement('button');e.textContent=l;e.onclick=f;if(on)e.className='on';tb.append(e)};
+  add_('🌐 تبدیل زبان',()=>show('conv'),t=='conv');if(a.lang!='html')add_('🎬 اجرای تصویری',()=>show('viz'),t=='viz');add_('🤖 ایجنت',()=>show('agent'),t=='agent');
+  if(a.custom)add_('🗑 حذف',delAlgo);
+  const f={conv:convTab,viz:vizTab,agent:agentTab}[t];if(f){tb.children[0].className='';f()}};
+$('rs').onclick=()=>{const a=all[cur];store.d(a.file);if(a.lang==a.lang0)a.code=a.orig;show('code')};
+const nb=document.createElement('button');nb.textContent='➕ الگوریتم';nb.onclick=newAlgo;$('q').after(nb);
 show('learn');
 </script></body></html>
