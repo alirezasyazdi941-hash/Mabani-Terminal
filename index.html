@@ -165,7 +165,7 @@ const tb=$('tabs'),b=(l,f,on)=>{const e=document.createElement('button');e.textC
 if(a.lang!='pas')b(a.lang=='html'?'👁 پیش‌نمایش':'🔀 فلوچارت',()=>show('vis'),t=='vis');
 if(a.lang=='py')b('🐞 گام‌به‌گام',()=>step().catch(e=>term('✖ '+e.message)));
 if(a.py)b(a.lang=='py'?'↔ C++':'↔ Python',()=>{const p=a.lang!='py';a.lang=p?'py':'cpp';a.code=p?a.py:a.cpp;a.file='alg'+(cur+1)+'.'+a.lang;show('code')});
-if(a.inp&&!$('in').value)$('in').value=a.inp;
+if(a!==last){last=a;$('in').value=a.inp||'';$('term').textContent='Terminal'}if(a.cpp)b('📑 همه‌ی کدها',codes);
 $('st').textContent=`${a.name} · ${a.lang} · ${cur+1}/${all.length}`;
 const v=$('view');if(t=='vis'){if(a.lang=='html'){v.innerHTML='<iframe sandbox="allow-scripts" style="width:100%;height:100%;min-height:300px;border:0;background:#fff"></iframe>';v.firstChild.srcdoc=code()}else v.innerHTML=flow(code())}
 if(t=='learn'&&a.ascii)v.innerHTML+='<div class="asc">'+Array.from({length:95},(_,i)=>`<span>${i+32}: <b>${i==0?'␠':esc(String.fromCharCode(i+32))}</b></span>`).join('')+'</div>';
@@ -207,6 +207,50 @@ const cmd=[['Windows: VS Code','winget install Microsoft.VisualStudioCode','http
 v.innerHTML='<h3>داخل همین مرورگر (یک کلیک)</h3><button data-p="">Python</button> <button data-p="numpy">numpy</button> <button data-p="matplotlib">matplotlib</button> <button data-p="pandas">pandas</button><h3>روی دستگاه</h3><p>مرورگر اجازه‌ی نصب خودکار ندارد؛ «دانلود» صفحه‌ی رسمی را باز می‌کند و «کپی» دستور را برمی‌دارد.</p>'+cmd.map(([n,c,u])=>`<p><b>${n}</b> ${c?`<code dir="ltr">${c}</code> <button data-c="${c}">کپی</button>`:''} ${u?`<a href="${u}" target="_blank" rel="noopener">⬇ دانلود</a>`:''}</p>`).join('');
 v.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>copy(b.dataset.c));v.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{try{const p=await getPy();if(b.dataset.p){await p.loadPackage(b.dataset.p);term('✔ '+b.dataset.p)}b.classList.add('on')}catch(e){term('✖ '+e.message)}})}
 function source(){$('tabs').innerHTML='<b>&lt;/&gt; کد کامل برنامه (index.html)</b><button id="cp">کپی</button><button id="dl">دانلود</button>';$('view').innerHTML='<pre class="b"></pre>';$('view').firstChild.textContent=SRC;$('cp').onclick=()=>copy(SRC);$('dl').onclick=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([SRC],{type:'text/html'}));l.download='index.html';l.click()}}
+const cBody=String.raw`int a,b; scanf("%d %d",&a,&b); printf("%d",a+b);
+double l,w; scanf("%lf %lf",&l,&w); printf("Area=%g Perimeter=%g",l*w,2*(l+w));
+double c; scanf("%lf",&c); printf("%g",c*9/5+32);
+double a,b,c; scanf("%lf %lf %lf",&a,&b,&c); printf("%g",(a+b+c)/3);
+int n; scanf("%d",&n); printf(n%2==0 ? "Even" : "Odd");
+int a,b; scanf("%d %d",&a,&b); printf("%d",a>b ? a : b);
+double x; scanf("%lf",&x); if(x<0) x=-x; printf("%g",x);
+double a,b,c; scanf("%lf %lf %lf",&a,&b,&c); printf(a+b>c && a+c>b && b+c>a ? "Valid triangle" : "Not a triangle");
+int n; scanf("%d",&n); printf(n>=90?"A":n>=80?"B":n>=70?"C":n>=60?"D":"F");
+int a,b,c,m; scanf("%d %d %d",&a,&b,&c); m=a; if(b>m) m=b; if(c>m) m=c; printf("%d",m);
+double a,b; char op; scanf("%lf %c %lf",&a,&op,&b);~if(op=='+') printf("%g",a+b);~else if(op=='-') printf("%g",a-b);~else if(op=='*') printf("%g",a*b);~else if(op=='/' && b!=0) printf("%g",a/b);~else printf(op=='/' ? "Division by zero" : "Invalid operator");
+for(int i=1;i<=10;i++)~    printf("%d ",i);
+int n,s=0; scanf("%d",&n);~for(int i=1;i<=n;i++)~    s+=i;~printf("%d",s);
+int n; long long f=1; scanf("%d",&n);~for(int i=1;i<=n;i++)~    f*=i;~printf("%lld",f);
+int n; scanf("%d",&n);~for(int i=1;i<=10;i++)~    printf("%d x %d = %d\n",n,i,n*i);
+int x,s=0;~while(scanf("%d",&x)==1 && x!=0)~    s+=x;~printf("%d",s);
+int n,r=0; scanf("%d",&n);~while(n>0) {~    r=r*10+n%10;~    n/=10;~}~printf("%d",r);
+long long n; int k=0; scanf("%lld",&n);~do {~    k++;~    n/=10;~} while(n!=0);~printf("%d",k);
+int n; scanf("%d",&n);~for(int i=1;i<=n;i++) {~    for(int j=1;j<=i;j++) printf("*");~    printf("\n");~}
+for(int i=1;i<=10;i++) {~    for(int j=1;j<=10;j++) printf("%d\t",i*j);~    printf("\n");~}`.split('\n').map(s=>'#include <stdio.h>\nint main() {\n    '+s.replace(/~/g,'\n    ')+'\n    return 0;\n}');
+const seq=k=>Array.from({length:k},(_,i)=>i+1);
+const jsF=[(n,v)=>n[0]+n[1],(n,v)=>'Area='+n[0]*n[1]+' Perimeter='+2*(n[0]+n[1]),(n,v)=>n[0]*9/5+32,(n,v)=>(n[0]+n[1]+n[2])/3,(n,v)=>n[0]%2?'Odd':'Even',(n,v)=>Math.max(n[0],n[1]),(n,v)=>Math.abs(n[0]),(n,v)=>n[0]+n[1]>n[2]&&n[0]+n[2]>n[1]&&n[1]+n[2]>n[0]?'Valid triangle':'Not a triangle',(n,v)=>n[0]>=90?'A':n[0]>=80?'B':n[0]>=70?'C':n[0]>=60?'D':'F',(n,v)=>Math.max(...n),(n,v)=>v[1]=='+'?n[0]+n[2]:v[1]=='-'?n[0]-n[2]:v[1]=='*'?n[0]*n[2]:v[1]=='/'?(n[2]?n[0]/n[2]:'Division by zero'):'Invalid operator',(n,v)=>seq(10).join(' '),(n,v)=>seq(n[0]).reduce((s,i)=>s+i,0),(n,v)=>seq(n[0]).reduce((f,i)=>f*i,1),(n,v)=>seq(10).map(i=>n[0]+' x '+i+' = '+n[0]*i).join('\n'),(n,v)=>(n.includes(0)?n.slice(0,n.indexOf(0)):n).reduce((s,x)=>s+x,0),(n,v)=>Number([...v[0]].reverse().join('')),(n,v)=>v[0].replace('-','').length,(n,v)=>seq(n[0]).map(i=>'*'.repeat(i)).join('\n'),(n,v)=>seq(10).map(i=>seq(10).map(j=>i*j).join('\t')).join('\n')];
+const smp=['7 5','4 3','100','10 20 30','7','4 11','-9','3 4 5','85','3 9 2','8 / 2','','5','5','7','1 2 3 0','123','4567','4',''];
+const webCode=i=>`<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<body style="font-family:sans-serif;background:#fff;color:#000">
+<input id="x" value="${smp[i]}">
+<button onclick="run()">Run</button>
+<pre id="out"></pre>
+<script>
+const seq = k => Array.from({length: k}, (_, i) => i + 1);
+const solve = ${jsF[i]};
+function run() {
+  const v = x.value.trim().split(/\\s+/);
+  out.textContent = solve(v.map(Number), v);
+}
+<\/script>`;
+smp.forEach((s,i)=>all[i].inp=s);
+function codes(){const i=cur,a=all[i],v=$('view');tab='all';[...$('tabs').children].forEach(b=>b.classList.toggle('on',b.textContent.startsWith('📑')));
+const L=[['C',cBody[i]],['C++',a.cpp],['Python',a.py],['HTML + JavaScript',webCode(i)]];
+v.innerHTML=L.map(([n],k)=>`<h3>${n} <button data-k="${k}">کپی</button></h3><pre class="b"></pre>`).join('')+'<h3>خروجی HTML</h3><iframe sandbox="allow-scripts" style="width:100%;height:220px;border:0;background:#fff"></iframe>';
+v.querySelectorAll('pre').forEach((p,k)=>p.textContent=L[k][1]);v.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>copy(L[b.dataset.k][1]));v.querySelector('iframe').srcdoc=L[3][1]}
+let last=null;
 $('in').value='';$('ib').onclick=installs;$('sb').onclick=source;$('mn').onclick=()=>document.body.classList.toggle('menu');
 show('learn');
 </script></body></html>
