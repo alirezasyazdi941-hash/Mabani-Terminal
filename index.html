@@ -1,7 +1,7 @@
 <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>AlgoStudio — محیط تمرین الگوریتم</title>
 <meta name="claude:search" content="A VS Code style coding studio in Persian for practicing introductory algorithms and data structures. Run simple C++ programs, take quizzes, and visualize stacks, queues, lists, trees and graph search, in jet black or light theme.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource/stix-two-text@5/400.css"><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource/stix-two-text@5/700.css"><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource/vazirmatn@5/400.css"><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource/vazirmatn@5/700.css"><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css"><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/700.css"><style>
 :root{--bg:#000;--p:#0a0a0a;--l:#202020;--f:#d4d4d4;--m:#808080;--a:#3b9eff;--k:#569cd6;--s:#ce9178;--n:#b5cea8;--c:#6a9955;color-scheme:dark}
 :root[data-theme=light]{--bg:#fff;--p:#f3f3f3;--l:#ddd;--f:#1f1f1f;--m:#6b6b6b;--a:#0066cc;--k:#0000ff;--s:#a31515;--n:#098658;--c:#008000;color-scheme:light}
 *{box-sizing:border-box;margin:0}html,body{height:100%}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -31,6 +31,10 @@ textarea.f{display:block;width:100%;min-height:60px;margin:6px 0;padding:8px;bac
 .bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}.bars>div{display:flex;flex-direction:column;align-items:center;min-width:28px;line-height:1.4}.bars i{width:100%;background:var(--a)}.bars i.neg{opacity:.5}.bars i.hot{background:#e5a50a}.bars em{color:#e5a50a;font-size:12px;min-height:18px}
 .grid{border-collapse:collapse}.grid td{border:1px solid var(--l);padding:2px 8px;text-align:center}.stk{display:inline-flex;flex-direction:column}.var{overflow-x:auto}.ctl{display:flex;gap:4px;flex-wrap:wrap}.ctl input{flex:1;min-width:120px}
 .add{color:#2ea043}.del{color:#f85149}.modal{position:fixed;inset:0;background:#000a;z-index:9;display:flex;align-items:center;justify-content:center;padding:12px}.modal>div{background:var(--bg);border:1px solid var(--a);border-radius:8px;padding:12px;width:min(600px,100%);max-height:100%;overflow:auto}.modal textarea{display:block;width:100%;height:120px;margin:6px 0;background:var(--p);color:var(--f);font-size:16px;direction:ltr}
+body,button,input,select{font-family:'STIX Two Text',Vazirmatn,Tahoma,serif}
+pre,textarea,#term,#ln,code,textarea.f{font-family:'JetBrains Mono',Consolas,Menlo,Vazirmatn,monospace;font-variant-ligatures:none}
+.ic{width:1.15em;height:1.15em;vertical-align:-.2em;margin-inline-end:5px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ic path{fill:none}
+#tbar{display:flex;gap:6px;align-items:center;padding:3px 8px;background:var(--p);border-top:1px solid var(--l)}#tbar span{font:600 12px 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--m);margin-right:auto}#tbar button{padding:2px 8px}
 </style></head><body>
 <header><button id="mn">☰</button><b style="color:var(--a)">⌘ AlgoStudio</b><input id="q" placeholder="جستجو (Ctrl+P)"><button id="run">▶ اجرا (Ctrl+Enter)</button><button id="rs">بازنشانی کد</button><button id="pr">🎤 ارائه</button><button id="ib">📦 نصب‌ها</button><button id="sb">&lt;/&gt; کد کامل</button><button id="th">◐ تم</button></header>
 <main><aside id="ex"></aside><section><div class="tabs" id="tabs"></div><div id="view"></div>
@@ -475,5 +479,27 @@ show=function(t){show1(t);const a=all[cur],tb=$('tabs');[...tb.children].forEach
   const f={conv:convTab,viz:vizTab,agent:agentTab}[t];if(f){tb.children[0].className='';f()}};
 $('rs').onclick=()=>{const a=all[cur];store.d(a.file);if(a.lang==a.lang0)a.code=a.orig;show('code')};
 const nb=document.createElement('button');nb.textContent='➕ الگوریتم';nb.onclick=newAlgo;$('q').after(nb);
+
+/* ---------- نوار ترمینال و آیکون‌های خطی ---------- */
+const P_={'▶':'M7 4l13 8-13 8z','⏸':'M8 5v14M16 5v14','⏮':'M6 5v14M19 5l-10 7 10 7z','⏭':'M18 5v14M5 5l10 7-10 7z',
+'📖':'M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14','💻':'M3 4h18v16H3zM7 9l3 3-3 3M12 15h5','❓':'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01',
+'🧪':'M9 3h6M10 3v6l-6 10q-1 2 1 2h14q2 0 1-2l-6-10V3M7 15h10','🔀':'M9 3h6v5H9zM12 8v4M6 16v-4h12v4M3 16h6v5H3zM15 16h6v5h-6z','👁':'M2 12q10-14 20 0-10 14-20 0zM12 9a3 3 0 1 0 .01 0',
+'↔':'M4 8h15l-4-4M20 16H5l4 4','📑':'M8 3h9l3 3v11H8zM5 7H4v14h12v-1','🌐':'M12 3a9 9 0 1 0 .01 0M3 12h18M12 3q-8 9 0 18 8-9 0-18','🎬':'M3 3v18h18M6 15l4-6 4 4 6-8',
+'🤖':'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4','🗑':'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14','➕':'M12 5v14M5 12h14',
+'📦':'M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10','🎤':'M3 4h18v11H3zM12 15v3M8 21l4-3 4 3','◐':'M12 3a9 9 0 1 0 .01 0M12 3v18M12 7h5M12 12h9M12 17h5','↩':'M9 5L4 10l5 5M4 10h10q6 0 6 9',
+'✨':'M17 4H7l6 8-6 8h10','☰':'M4 6h16M4 12h16M4 18h16','⬇':'M12 4v12M7 11l5 5 5-5M5 20h14','⌘':'M12 11v2M3 12c0-6 18-6 18 0s-18 6-18 0M7.5 4c5-3 14 13 9 16S2.5 7 7.5 4M16.5 4c-5-3-14 13-9 16S21.5 7 16.5 4',
+'</>':'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16','⌫':'M9 5h12v14H9l-6-7zM12 9l6 6M18 9l-6 6'};
+const LEAD=new RegExp('^\\s*('+Object.keys(P_).join('|')+')\\uFE0F?');
+function iconize(){document.querySelectorAll('button,header b,.tabs b,a[download],#view a').forEach(el=>{const n=el.firstChild;if(!n||n.nodeType!=3)return;const m=n.data.match(LEAD);if(!m)return;
+  n.data=n.data.slice(m[0].length);const h=document.createElement('span');h.hidden=true;h.textContent=m[1];
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',P_[m[1]]);s.append(p);el.prepend(h,s);
+  if(!el.title&&!el.textContent.slice(m[1].length).trim())el.title={'▶':'play','⏸':'pause','⏮':'previous','⏭':'next','☰':'menu'}[m[1]]||''})}
+const bar=document.createElement('div');bar.id='tbar';bar.dir='ltr';
+bar.innerHTML='<span>TERMINAL</span><button id="tplay">▶ اجرا</button><button id="tcode">&lt;/&gt; نمایش کد</button><button id="tclr">⌫ پاک کردن</button>';
+$('bot').before(bar);
+$('tplay').onclick=async()=>{const b=$('tplay');if(b.disabled)return;b.disabled=true;if(tab!='code')show('code');try{await run()}finally{b.disabled=false}};
+$('tcode').onclick=()=>show('code');$('tclr').onclick=()=>{$('term').textContent=''};
+new MutationObserver(iconize).observe(document.body,{childList:true,subtree:true,characterData:true});iconize();
 show('learn');
 </script></body></html>
