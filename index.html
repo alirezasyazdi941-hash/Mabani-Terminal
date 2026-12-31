@@ -35,6 +35,7 @@ body,button,input,select{font-family:'STIX Two Text',Vazirmatn,Tahoma,serif}
 pre,textarea,#term,#ln,code,textarea.f{font-family:'JetBrains Mono',Consolas,Menlo,Vazirmatn,monospace;font-variant-ligatures:none}
 .ic{width:1.15em;height:1.15em;vertical-align:-.2em;margin-inline-end:5px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ic path{fill:none}
 #tbar{display:flex;gap:6px;align-items:center;padding:3px 8px;background:var(--p);border-top:1px solid var(--l)}#tbar span{font:600 12px 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--m);margin-right:auto}#tbar button{padding:2px 8px}
+#full{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#full iframe{flex:1;border:0;background:#fff}
 </style></head><body>
 <header><button id="mn">☰</button><b style="color:var(--a)">⌘ AlgoStudio</b><input id="q" placeholder="جستجو (Ctrl+P)"><button id="run">▶ اجرا (Ctrl+Enter)</button><button id="rs">بازنشانی کد</button><button id="pr">🎤 ارائه</button><button id="ib">📦 نصب‌ها</button><button id="sb">&lt;/&gt; کد کامل</button><button id="th">◐ تم</button></header>
 <main><aside id="ex"></aside><section><div class="tabs" id="tabs"></div><div id="view"></div>
@@ -501,5 +502,16 @@ $('bot').before(bar);
 $('tplay').onclick=async()=>{const b=$('tplay');if(b.disabled)return;b.disabled=true;if(tab!='code')show('code');try{await run()}finally{b.disabled=false}};
 $('tcode').onclick=()=>show('code');$('tclr').onclick=()=>{$('term').textContent=''};
 new MutationObserver(iconize).observe(document.body,{childList:true,subtree:true,characterData:true});iconize();
+
+/* ---------- تشخیص خودکار HTML و پیش‌نمایش تمام‌صفحه ---------- */
+const isHtml=s=>/^\s*(<!--[\s\S]*?-->\s*)*<(!doctype\s+html|html|head|body|div|style|h[1-6]|p|main|section)[\s/>]/i.test(s);
+function toHtml(){const a=all[cur],s=code();if(a.lang=='html'||!isHtml(s))return false;
+  const v=jget('vers:'+a.base,{});v.html=s;delete v[a.lang];jset('vers:'+a.base,v);store.d(a.file);if(a.lang==a.lang0)a.code=a.orig;
+  a.lang='html';a.file=a.base+'.html';a.code=s;store.s(a.file,s);return true}
+function fullPreview(){const d=document.createElement('div');d.id='full';d.innerHTML='<button>بستن ✕</button><iframe sandbox="allow-scripts"></iframe>';
+  d.querySelector('iframe').srcdoc=code();d.querySelector('button').onclick=()=>d.remove();document.body.append(d)}
+const run2=run;run=async function(){if(toHtml()){show('vis');term('کد HTML تشخیص داده شد؛ پیش‌نمایش باز شد.');return}return run2()};
+const show2=show;show=function(t){const changed=t=='vis'&&toHtml();show2(t);if(changed)term('کد HTML تشخیص داده شد.');
+  if(t=='vis'&&all[cur].lang=='html'){const b=document.createElement('button');b.textContent='⛶ تمام‌صفحه';b.onclick=fullPreview;$('view').prepend(b)}};
 show('learn');
 </script></body></html>
