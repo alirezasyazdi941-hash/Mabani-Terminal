@@ -611,8 +611,10 @@ function editFile(){drawTree();const box=$('pedit');if(!box)return;const c=pf&&f
   box.innerHTML='<div class="ed"><div id="ln"></div><div class="w"><pre id="hp"></pre><textarea id="pta" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div></div>';
   const x=$('pta'),path=pf;x.value=c;const sc=()=>{$('hp').scrollTop=$('ln').scrollTop=x.scrollTop;$('hp').scrollLeft=x.scrollLeft},up=()=>{$('hp').innerHTML=(x.value.length<60000?paint(x.value,path):esc(x.value))+'\n ';$('ln').textContent=x.value.split('\n').map((_,i)=>i+1).join('\n');sc()};
   x.oninput=()=>{files[path]=x.value;save();up()};x.onscroll=sc;x.onkeydown=e=>{if(e.key=='Tab'){e.preventDefault();x.setRangeText('  ',x.selectionStart,x.selectionEnd,'end');x.oninput()}};up()}
+const pageFor=js=>Object.keys(files).find(h=>/\.html?$/.test(h)&&[...String(files[h]).matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].some(m=>resolve(m[1],h)==js));
 async function runFile(){const p=pf,c=files[p],e=ext(p||''),v=$('pedit');if(typeof c!='string')return;$('term').textContent='> '+p;
   try{if(e=='html'||e=='htm'||e=='css'){const page=e=='css'?('index.html'in files?'index.html':Object.keys(files).find(k=>/\.html?$/.test(k))):p;if(!page)return term('✖ فایل HTML نیست');v.replaceChildren(frameFor(files,page))}
+    else if((e=='js'||e=='mjs')&&pageFor(p)){term('اجرا همراه صفحه‌ی '+pageFor(p));v.replaceChildren(frameFor(files,pageFor(p)))}
     else if(e=='js'||e=='mjs'){const mod=/^\s*(import|export)\b/m.test(c)?' type="module"':'';v.replaceChildren(frameFor({...files,'_run.html':`<body><script${mod} src="/${p}"><\/script>`},'_run.html'))}
     else if(e=='md')v.innerHTML=md(c);else if(e=='svg'){const i=new Image();i.src=dataUrl(files,p);i.style.maxWidth='100%';v.replaceChildren(i)}
     else if(e=='json'){try{const j=JSON.stringify(JSON.parse(c),null,2);v.innerHTML='<pre class="b"></pre>';v.firstChild.textContent=j;term('✔ JSON معتبر است')}catch(x){term('✖ '+x.message)}}
